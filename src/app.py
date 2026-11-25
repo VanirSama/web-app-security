@@ -3,7 +3,7 @@ from flask_login import LoginManager, login_user, login_required, logout_user, c
 from flask_talisman import Talisman
 import markdown, bleach
 
-from src.config import Config, DevConfig
+from src.config import Config
 from src.models import db, UserModel, NoteModel
 from src.forms import RegistrationForm, LoginForm, NoteForm, DeleteNoteForm
 
@@ -197,8 +197,3 @@ def not_found(e): return render_template("error.html", code=404, message="Page N
 
 @app.errorhandler(500)
 def server_error(e): return render_template("error.html", code=500, message="Internal Server Error"), 500
-
-
-if __name__ == '__main__':
-    dev_cfg = DevConfig()
-    app.run(host=dev_cfg.host, port=dev_cfg.port, debug=dev_cfg.debug)
