@@ -14,3 +14,4 @@ docker-compose.yml
 Dockerfile
 .dockerignore
 README*
+siem_monitor.py

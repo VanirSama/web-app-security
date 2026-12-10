@@ -2,15 +2,27 @@ from flask import Flask, render_template, redirect, url_for, request, flash, abo
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from flask_talisman import Talisman
 from urllib.parse import urlparse
-import markdown, bleach
+import markdown, bleach, logging, os
+
+from logging.handlers import RotatingFileHandler
 
 from src.config import Config
 from src.models import db, UserModel, NoteModel
 from src.forms import RegistrationForm, LoginForm, NoteForm, DeleteNoteForm
 
+
+LOG_DIR = os.getenv("LOG_DIR", "logs")
+os.makedirs(LOG_DIR, exist_ok=True)
+
+handler = RotatingFileHandler(os.path.join(LOG_DIR, "app.log"), maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8")
+handler.setFormatter(logging.Formatter( "%(asctime)s %(levelname)s %(name)s %(message)s"))
+
 app = Flask(__name__)
 app.config.from_object(Config)
 db.init_app(app)
+
+app.logger.addHandler(handler)
+app.logger.setLevel(logging.INFO)
 
 csp = {
     "default-src": ["'self'"],
@@ -112,7 +124,8 @@ def login():
                 return redirect(next_page)
 
             return redirect(url_for("index"))
-
+        ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+        app.logger.warning("AUTH_FAIL ip=%s username=%s path=/login", ip, form.username.data)
         flash("Неверное имя пользователя или пароль", "error")
 
     return render_template("login.html", form=form)
@@ -191,10 +204,16 @@ def delete_note(note_id):
 
 
 @app.errorhandler(403)
-def forbidden(e): return render_template("error.html", code=403, message="Request Forbidden"), 403
+def forbidden(e):
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+    app.logger.warning("ACCESS_DENIED ip=%s path=%s code=403", ip, request.path)
+    return render_template("error.html", code=403, message="Request Forbidden"), 403
 
 @app.errorhandler(404)
-def not_found(e): return render_template("error.html", code=404, message="Page Not Found"), 404
+def not_found(e):
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+    if request.path.startswith(("/admin", "/api/")): app.logger.warning("SUSPICIOUS_PROBE ip=%s path=%s code=404", ip, request.path) # пример
+    return render_template("error.html", code=404, message="Page Not Found"), 404
 
 @app.errorhandler(500)
 def server_error(e): return render_template("error.html", code=500, message="Internal Server Error"), 500
