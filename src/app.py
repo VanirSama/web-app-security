@@ -1,6 +1,7 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from flask_talisman import Talisman
+from urllib.parse import urlparse
 import markdown, bleach
 
 from src.config import Config
@@ -107,7 +108,8 @@ def login():
             login_user(user)
             next_page = request.args.get('next')
 
-            if next_page and next_page.startswith('/'): return redirect(next_page)
+            if next_page and not urlparse(next_page).netloc and next_page.startswith('/') and not next_page.startswith('//'):
+                return redirect(next_page)
 
             return redirect(url_for("index"))
 
@@ -174,9 +176,8 @@ def delete_note(note_id):
     form = DeleteNoteForm()
 
     if not form.validate_on_submit():
-        if form.errors.get('csrf_token'):
-            flash('Ошибка проверки CSRF-токена. Попробуйте обновить страницу.', 'error')
-            return redirect(url_for('index'))
+        flash('Ошибка проверки CSRF-токена.', 'error')
+        return redirect(url_for('index'))
 
     note = db.session.get(NoteModel, note_id) or abort(404)
 

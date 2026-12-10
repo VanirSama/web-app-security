@@ -10,7 +10,7 @@ class RegistrationForm(FlaskForm):
         Length(min=3, max=80, message="Длина (от 3 до 80 символов)")
     ])
     password = PasswordField("Пароль", validators=[
-        DataRequired(message="Имя пользователя обязательно"),
+        DataRequired(message="Пароль обязателен"),
         Length(min=6, max=32, message="Пароль (от 6 до 32 символов)")
     ])
     submit = SubmitField("Зарегистрироваться")

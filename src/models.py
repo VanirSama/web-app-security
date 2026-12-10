@@ -28,5 +28,5 @@ class NoteModel(db.Model):
     id          = db.Column(db.Integer, primary_key=True, autoincrement=True)
     title       = db.Column(db.String(200), nullable=False)
     content     = db.Column(db.Text, nullable=False)
-    created_at  = db.Column(db.DateTime(timezone=True), default=datetime.now()) # default=datetime.now(UTC)
+    created_at  = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now()) # default=datetime.now(UTC)
     user_id     = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
